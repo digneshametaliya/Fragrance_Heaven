@@ -38,6 +38,7 @@ const Add = ({ token }) => {
     // Dynamic Lists
     const [sizes, setSizes] = useState([{ sizeMl: '100ml', price: '', stock: 10 }]);
     const [notes, setNotes] = useState([{ noteName: '', type: 'TOP' }]);
+    const [sizeErrors, setSizeErrors] = useState([]);
 
     const fetchOptions = async () => {
         try {
@@ -61,6 +62,19 @@ const Add = ({ token }) => {
         const newSizes = [...sizes];
         newSizes[index][field] = value;
         setSizes(newSizes);
+
+        // Real-time validation for stock
+        if (field === 'stock') {
+            const newErrors = [...sizeErrors];
+            if (!newErrors[index]) newErrors[index] = {};
+
+            if (!value || parseInt(value) <= 0) {
+                newErrors[index].stock = "Stock must be greater than 0";
+            } else {
+                delete newErrors[index].stock;
+            }
+            setSizeErrors(newErrors);
+        }
     };
 
     // Handlers for dynamic notes
@@ -79,6 +93,23 @@ const Add = ({ token }) => {
 
     const onSubmitHandler = async (e) => {
         e.preventDefault();
+
+        // Validate Sizes
+        const newSizeErrors = sizes.map(size => {
+            const errors = {};
+            if (!size.stock || parseInt(size.stock) <= 0) {
+                errors.stock = "Stock must be greater than 0";
+            }
+            return errors;
+        });
+
+        const hasErrors = newSizeErrors.some(err => Object.keys(err).length > 0);
+        if (hasErrors) {
+            setSizeErrors(newSizeErrors);
+            alert.error("Please fix validation errors in Inventory & Sizes section");
+            return;
+        }
+
         try {
             const formData = new FormData();
 
@@ -251,7 +282,7 @@ const Add = ({ token }) => {
                         <div key={index} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end border-b border-gray-100 pb-6 last:border-0">
                             <Input label="Size (e.g. 100ml)" value={size.sizeMl} onChange={(e) => updateSize(index, 'sizeMl', e.target.value)} placeholder="100ml" required />
                             <Input label="Price (₹)" type="number" value={size.price} onChange={(e) => updateSize(index, 'price', e.target.value)} placeholder="0" required />
-                            <Input label="Stock" type="number" value={size.stock} onChange={(e) => updateSize(index, 'stock', e.target.value)} placeholder="10" required />
+                            <Input label="Stock" type="number" value={size.stock} onChange={(e) => updateSize(index, 'stock', e.target.value)} placeholder="10" error={sizeErrors[index]?.stock} min="1" required />
                             <button type="button" onClick={() => removeSize(index)} className="text-red-500 mb-2 font-medium text-left">Remove Size</button>
                         </div>
                     ))}

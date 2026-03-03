@@ -122,7 +122,11 @@ public class ProductServiceImpl implements ProductService {
                 size.setProduct(product);
                 size.setSizeMl((String) sizeData.get("sizeMl"));
                 size.setPrice(Double.parseDouble(sizeData.get("price").toString()));
-                size.setStock(Integer.parseInt(sizeData.get("stock").toString()));
+                int stock = Integer.parseInt(sizeData.get("stock").toString());
+                if (stock <= 0) {
+                    throw new IllegalArgumentException("Stock must be greater than 0");
+                }
+                size.setStock(stock);
                 sizeRepository.save(size);
             }
         }
